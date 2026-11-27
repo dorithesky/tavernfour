@@ -239,4 +239,12 @@ they pin down:
 - unicode names with a proper markdown/JSON escaper;
 - a spectator mode that streams a game as it is played (the JSON already carries every move).
 
+### Automated check
+
+`.github/workflows/daily-verify.yml` runs `scripts/live-check.py` every day (and on
+every push): the packages must still be `live`, every stored table must replay
+through `verify.py`, and escrow must equal the pots still in play. It is read-only —
+it signs nothing and spends nothing — so a green run means the deployment a judge
+opens today is the one that still verifies.
+
 MIT licensed — see `LICENSE`.
