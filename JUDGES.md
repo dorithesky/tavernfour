@@ -48,7 +48,7 @@ never spend another's stake.
 
 ```sh
 git clone https://github.com/dorithesky/tavernfour && cd tavernfour
-scripts/test.sh          # lint + 47 tests + a path/gnomod consistency check
+scripts/test.sh          # lint + 43 tests + a path/gnomod consistency check
 ```
 
 The suite pins the traps: a line does not wrap across rows (the classic
