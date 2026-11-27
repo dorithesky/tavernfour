@@ -48,8 +48,8 @@
   .col{display:flex;flex-direction:column;gap:8px;border-radius:12px;padding:2px;cursor:default}
   .col.playable{cursor:pointer}
   .col.playable:hover{background:rgba(224,161,60,.10);outline:1px dashed rgba(224,161,60,.5)}
-  .cell{aspect-ratio:1;border-radius:50%;background:#0d0907;box-shadow:inset 0 2px 6px rgba(0,0,0,.7);
-        border:1px solid #2a2018;transition:transform .08s}
+  .cell{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#241a14,#0e0a08 75%);
+        box-shadow:inset 0 2px 7px rgba(0,0,0,.8);border:1px solid #362a20;transition:transform .08s}
   .cell.red{background:radial-gradient(circle at 35% 30%,#ff8a7a,#c93b30 70%);border-color:#7d241d}
   .cell.yellow{background:radial-gradient(circle at 35% 30%,#ffe07a,#c99a12 70%);border-color:#7d6010}
   .cell.last{outline:2px solid rgba(255,255,255,.65);outline-offset:2px}
@@ -177,7 +177,11 @@ async function qeval(expr) {
   // the older Go-style text, which is handled by the fallback below.
   try {
     const typed = JSON.parse(raw);
-    return typed.results[0].V.value;
+    const r = typed.results[0];
+    if (r.V) return r.V.value;
+    // a zero value arrives with a type but no value; the zero of every type we
+    // read here (an int, a string) is the same nothing
+    return 0;
   } catch (_) {
     const a = raw.indexOf('"'), b = raw.lastIndexOf('"');
     if (a >= 0 && b > a) return JSON.parse(raw.slice(a, b + 1));
@@ -191,13 +195,16 @@ async function refresh() {
   try {
     const recent = JSON.parse(await qeval("RecentJSON(30)"));
     S.tables = recent;
-    if (!S.id && recent.length) S.id = recent[0].id;
+    if (!S.id && recent.length) S.id = pickTable(recent);
+    if (S.id && !recent.some((t) => t.id === S.id)) S.id = recent.length ? pickTable(recent) : null;
     if (S.id) {
       try { S.game = JSON.parse(await qeval("GameJSON(" + S.id + ")")); }
       catch (e) { S.game = null; }
     }
-    try { $("escrowPill").innerHTML = "escrow <b>" + gnot(Number(await qeval("Escrow()"))) + "</b>"; }
-    catch (_) { $("escrowPill").textContent = "escrow —"; }
+    try {
+      const esc = Number(await qeval("Escrow()"));
+      $("escrowPill").innerHTML = "escrow <b>" + gnot(isNaN(esc) ? 0 : esc) + "</b>";
+    } catch (_) { $("escrowPill").textContent = "escrow —"; }
   } catch (e) {
     $("lobby").innerHTML = '<span class="bad">chain read failed: ' + esc(e.message) + "</span>";
   } finally {
@@ -206,7 +213,24 @@ async function refresh() {
   }
 }
 
+// pickTable opens the most interesting table first: a game in play, then the
+// newest settled game, then the newest table of any kind.
+function pickTable(tables) {
+  const live = tables.find((t) => t.status === "live");
+  if (live) return live.id;
+  const done = tables.find((t) => t.status === "finished" && t.moves > 0);
+  if (done) return done.id;
+  return tables[0].id;
+}
+
 // ------------------------------------------------------------------- render
+function selectTable(id) {
+  S.id = id;
+  S.game = null;
+  try { history.replaceState(null, "", "#" + id); } catch (_) {}
+  refresh();
+}
+
 function render() {
   // lobby
   if (!S.tables.length) {
@@ -220,7 +244,7 @@ function render() {
         '<span class="hint">' + t.moves + 'm</span>' +
       '</div>').join("");
     document.querySelectorAll(".tableRow").forEach((el) => {
-      el.onclick = () => { S.id = Number(el.dataset.id); S.game = null; refresh(); };
+      el.onclick = () => { selectTable(Number(el.dataset.id)); };
     });
   }
 
@@ -393,6 +417,8 @@ $("walletBtn").onclick = () => (S.addr ? (S.addr = "", $("walletBtn").textConten
 $("newBtn").onclick = () => toggleNew($("newCard").style.display === "none");
 $("createBtn").onclick = createTable;
 setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+const fromHash = Number((location.hash || "").replace("#", ""));
+if (fromHash) S.id = fromHash;
 refresh();
 </script>
 </body>
