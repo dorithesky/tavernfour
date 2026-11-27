@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tavern Four — four in a row on gno.land</title>
+<style>
+  :root{
+    --bg:#15100d; --panel:#1f1813; --panel2:#261d16; --line:#3a2c22;
+    --ink:#f3e8dc; --dim:#b39c88; --amber:#e0a13c; --red:#e2564a; --yellow:#e8c04a;
+    --green:#6fbf73;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#2b1f16 0%,var(--bg) 60%);
+       color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--amber)}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);
+         background:rgba(31,24,19,.75);position:sticky;top:0;backdrop-filter:blur(6px);z-index:5}
+  header h1{font-size:18px;margin:0;letter-spacing:.3px}
+  header .sub{color:var(--dim);font-size:12px}
+  header .grow{flex:1}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--dim);
+        background:var(--panel);white-space:nowrap}
+  .pill b{color:var(--ink);font-weight:600}
+  button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);
+         border-radius:10px;padding:9px 13px;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--amber);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#e9b256,#c98a25);color:#231a10;border-color:#8a5f14;font-weight:650}
+  button.danger{border-color:#5a2c28;color:#f0b3ac}
+  input,select{font:inherit;color:var(--ink);background:#120d0a;border:1px solid var(--line);
+               border-radius:9px;padding:8px 10px;width:100%}
+  main{display:grid;grid-template-columns:250px minmax(0,1fr) 320px;gap:18px;padding:18px;max-width:1280px;margin:0 auto}
+  @media (max-width:1000px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:600}
+  .tableRow{display:flex;gap:8px;align-items:center;padding:8px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent}
+  .tableRow:hover{background:var(--panel2)}
+  .tableRow.on{border-color:var(--amber);background:var(--panel2)}
+  .tableRow .id{font-variant-numeric:tabular-nums;color:var(--dim);font-size:12px;min-width:28px}
+  .tableRow .who{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .dot.open{background:var(--green)} .dot.live{background:var(--amber)}
+  .dot.finished{background:#6b5a4b} .dot.cancelled{background:#4a3b33}
+  #boardWrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  #board{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;padding:14px;border-radius:18px;
+         background:linear-gradient(180deg,#2a2018,#1a1310);border:1px solid var(--line);width:100%;max-width:520px}
+  .col{display:flex;flex-direction:column;gap:8px;border-radius:12px;padding:2px;cursor:default}
+  .col.playable{cursor:pointer}
+  .col.playable:hover{background:rgba(224,161,60,.10);outline:1px dashed rgba(224,161,60,.5)}
+  .cell{aspect-ratio:1;border-radius:50%;background:#0d0907;box-shadow:inset 0 2px 6px rgba(0,0,0,.7);
+        border:1px solid #2a2018;transition:transform .08s}
+  .cell.red{background:radial-gradient(circle at 35% 30%,#ff8a7a,#c93b30 70%);border-color:#7d241d}
+  .cell.yellow{background:radial-gradient(circle at 35% 30%,#ffe07a,#c99a12 70%);border-color:#7d6010}
+  .cell.last{outline:2px solid rgba(255,255,255,.65);outline-offset:2px}
+  .cell.win{box-shadow:0 0 0 3px #fff inset,0 0 18px rgba(255,255,255,.35)}
+  .turn{font-size:14px;color:var(--dim)}
+  .turn b{color:var(--ink)}
+  .seat{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #2a2018}
+  .seat:last-child{border-bottom:0}
+  .seat .n{font-size:13px}
+  .seat .a{color:var(--dim);font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .ok{color:var(--green)} .warn{color:var(--amber)} .bad{color:var(--red)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row > *{flex:1}
+  .moves{max-height:190px;overflow:auto;font-size:12.5px;color:var(--dim)}
+  .moves div{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #241b15}
+  .moves b{color:var(--ink);font-weight:600}
+  pre{background:#0f0b09;border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;
+      font-size:11.5px;color:#d8c9b8;white-space:pre-wrap;word-break:break-all}
+  .hint{font-size:12px;color:var(--dim)}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a2018;
+         border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:13px;
+         box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  .brand{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#c93b30 70%)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"></div>
+  <div>
+    <h1>Tavern Four</h1>
+    <div class="sub">four in a row, for two, on gno.land</div>
+  </div>
+  <div class="grow"></div>
+  <span class="pill" id="realmPill">onyx-1</span>
+  <span class="pill" id="escrowPill">escrow …</span>
+  <button id="walletBtn">Connect wallet</button>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2>Tables</h2>
+      <div id="lobby" class="hint">loading…</div>
+      <div style="height:12px"></div>
+      <button id="newBtn" style="width:100%">Open a table</button>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px">
+        <div><span id="tableTitle" style="font-size:17px;font-weight:650">No table selected</span>
+          <div class="turn" id="turnLine"></div></div>
+        <div class="pill" id="statusPill">—</div>
+      </div>
+      <div id="boardWrap"><div id="board"></div><div class="hint" id="boardHint"></div></div>
+      <div class="row" id="actions" style="margin-top:14px"></div>
+      <div id="cmdBox" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card" style="margin-bottom:14px">
+      <h2>Purse &amp; clock</h2>
+      <div id="purse" class="hint">—</div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h2>Moves</h2>
+      <div class="moves" id="moves"><div class="hint">—</div></div>
+    </div>
+    <div class="card" id="newCard" style="display:none">
+      <h2>Open a table</h2>
+      <div class="hint" style="margin-bottom:8px">Stake per player (GNOT), blocks per move, your name.</div>
+      <div class="row" style="margin-bottom:8px">
+        <input id="fStake" value="1" inputmode="decimal" />
+        <input id="fClock" value="300" inputmode="numeric" />
+      </div>
+      <input id="fName" value="tavern-goer" style="margin-bottom:10px" />
+      <button id="createBtn" class="primary" style="width:100%">Open and stake</button>
+      <div class="hint" id="newHint" style="margin-top:8px"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ------------------------------------------------------------------ config
+const RPC = "https://rpc.onyx.testnets.gno.land:443";
+const REALM = "gno.land/r/g1k6cl2huxpps9fxls8tqyxknvl7fgq9hua3f2yt/tavernfour";
+const GNOT = 1_000_000;
+const CHAIN_ID = "onyx-1";
+
+const S = { tables: [], game: null, id: null, addr: "", adena: !!window.adena, loading: false };
+
+const $ = (id) => document.getElementById(id);
+const gnot = (u) => (u === 0 ? "0" : (u / GNOT).toFixed(u % GNOT ? 3 : 0)) + " GNOT";
+const short = (a) => (!a ? "—" : a.length > 12 ? a.slice(0, 6) + "…" + a.slice(-4) : a);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function toast(msg, bad) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.borderColor = bad ? "#7d241d" : "#3a2c22";
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 5000);
+}
+
+// -------------------------------------------------------------------- reads
+async function qeval(expr) {
+  const data = btoa(REALM + "." + expr);
+  const res = await fetch(RPC, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval_json", data } }),
+  });
+  const body = await res.json();
+  const base = body?.result?.response?.ResponseBase;
+  if (!base) throw new Error("no response from the chain");
+  if (base.Error) throw new Error(base.Error);
+  let raw = base.Data ? atob(base.Data) : "";
+  // vm/qeval_json answers {"results":[{"V":{"value": ...}}]}; some chains answer
+  // the older Go-style text, which is handled by the fallback below.
+  try {
+    const typed = JSON.parse(raw);
+    return typed.results[0].V.value;
+  } catch (_) {
+    const a = raw.indexOf('"'), b = raw.lastIndexOf('"');
+    if (a >= 0 && b > a) return JSON.parse(raw.slice(a, b + 1));
+    return raw;
+  }
+}
+
+async function refresh() {
+  if (S.loading) return;
+  S.loading = true;
+  try {
+    const recent = JSON.parse(await qeval("RecentJSON(30)"));
+    S.tables = recent;
+    if (!S.id && recent.length) S.id = recent[0].id;
+    if (S.id) {
+      try { S.game = JSON.parse(await qeval("GameJSON(" + S.id + ")")); }
+      catch (e) { S.game = null; }
+    }
+    try { $("escrowPill").innerHTML = "escrow <b>" + gnot(Number(await qeval("Escrow()"))) + "</b>"; }
+    catch (_) { $("escrowPill").textContent = "escrow —"; }
+  } catch (e) {
+    $("lobby").innerHTML = '<span class="bad">chain read failed: ' + esc(e.message) + "</span>";
+  } finally {
+    S.loading = false;
+    render();
+  }
+}
+
+// ------------------------------------------------------------------- render
+function render() {
+  // lobby
+  if (!S.tables.length) {
+    $("lobby").innerHTML = 'No tables yet — open the first one.';
+  } else {
+    $("lobby").innerHTML = S.tables.map((t) =>
+      '<div class="tableRow' + (t.id === S.id ? " on" : "") + '" data-id="' + t.id + '">' +
+        '<span class="id">#' + t.id + '</span>' +
+        '<span class="dot ' + t.status + '"></span>' +
+        '<span class="who">' + esc(t.host) + (t.guest ? " vs " + esc(t.guest) : " · open") + '</span>' +
+        '<span class="hint">' + t.moves + 'm</span>' +
+      '</div>').join("");
+    document.querySelectorAll(".tableRow").forEach((el) => {
+      el.onclick = () => { S.id = Number(el.dataset.id); S.game = null; refresh(); };
+    });
+  }
+
+  const g = S.game;
+  if (!g) {
+    $("tableTitle").textContent = S.id ? "Table #" + S.id : "No table selected";
+    $("turnLine").textContent = "";
+    $("statusPill").textContent = "—";
+    $("board").innerHTML = "";
+    $("boardHint").textContent = "Pick a table on the left, or open one.";
+    $("actions").innerHTML = "";
+    $("purse").textContent = "—";
+    $("moves").innerHTML = '<div class="hint">—</div>';
+    return;
+  }
+
+  const mine = S.addr && (S.addr === g.host.address || S.addr === g.guest.address);
+  const mySide = !S.addr ? "" : S.addr === g.host.address ? "host" : S.addr === g.guest.address ? "guest" : "";
+  const revealed = g.board.split("").map(Number);
+  const last = g.moves.length ? g.moves[g.moves.length - 1] : null;
+
+  $("tableTitle").textContent = "Table #" + g.id + " · " + (g.host.name || short(g.host.address)) +
+    (g.guest.address ? " vs " + (g.guest.name || short(g.guest.address)) : " vs (open seat)");
+  $("statusPill").textContent = g.status + (g.result ? " · " + g.result : "");
+  $("turnLine").innerHTML = g.status === "live"
+    ? "to move: <b>" + (g.turn === "host" ? "🔴 " + esc(g.host.name || short(g.host.address)) : "🟡 " + esc(g.guest.name || short(g.guest.address))) + "</b>"
+    : g.status === "open" ? "waiting for a guest to match the stake"
+    : g.status === "finished" ? "settled" : "closed";
+
+  // board: seven columns, six cells each, top row first
+  const canPlay = g.status === "live" && mySide === g.turn;
+  let html = "";
+  for (let c = 0; c < 7; c++) {
+    html += '<div class="col' + (canPlay ? " playable" : "") + '" data-col="' + c + '">';
+    for (let r = 0; r < 6; r++) {
+      const v = revealed[r * 7 + c];
+      const idx = r * 7 + c;
+      const cls = ["cell", v === 1 ? "red" : v === 2 ? "yellow" : "",
+        g.winLine && g.winLine.includes(idx) ? "win" : "",
+        last && last.col === c && last.row === r ? "last" : ""].join(" ");
+      html += '<div class="' + cls + '"></div>';
+    }
+    html += "</div>";
+  }
+  $("board").innerHTML = html;
+  document.querySelectorAll(".col.playable").forEach((col) => {
+    col.onclick = () => drop(Number(col.dataset.col));
+  });
+  $("boardHint").innerHTML = canPlay
+    ? "Your turn — click a column to drop."
+    : g.status === "live"
+      ? "Spectating. " + (S.addr ? "You are not seated, or it is the other seat's turn." : "Connect a wallet to play.")
+      : "";
+
+  // actions
+  const acts = [];
+  if (g.status === "open") {
+    if (S.addr && S.addr !== g.host.address) acts.push(`<button class="primary" onclick="joinTable()">Take the seat · ${gnot(g.stake)}</button>`);
+    else if (!S.addr) acts.push(`<button onclick="needWallet('Join')">Take the seat · ${gnot(g.stake)}</button>`);
+    if (S.addr && S.addr === g.host.address) acts.push(`<button class="danger" onclick="cancelTable()">Cancel table</button>`);
+  }
+  if (g.status === "live" && mine) {
+    acts.push(`<button class="danger" onclick="forfeit()">Forfeit</button>`);
+    const left = g.deadline - g.height;
+    if (left <= 0) acts.push(`<button onclick="claim()">Claim the clock</button>`);
+  }
+  if (g.status === "finished" || g.status === "cancelled") acts.push(`<button onclick="S.id=null;toggleNew(true)">Open another table</button>`);
+  $("actions").innerHTML = acts.join("");
+
+  // purse & clock
+  const left = g.deadline - g.height;
+  $("purse").innerHTML =
+    `<div class="seat"><span class="n">🔴 ${esc(g.host.name || short(g.host.address))}</span><span class="a">${short(g.host.address)}</span></div>` +
+    `<div class="seat"><span class="n">🟡 ${g.guest.address ? esc(g.guest.name || short(g.guest.address)) : '<i>open seat</i>'}</span><span class="a">${short(g.guest.address)}</span></div>` +
+    `<div class="seat"><span class="n">stake</span><span>${gnot(g.stake)} each</span></div>` +
+    `<div class="seat"><span class="n">pot</span><span>${gnot(g.pot)}</span></div>` +
+    `<div class="seat"><span class="n">clock</span><span>${g.turnBlocks} blocks / move</span></div>` +
+    `<div class="seat"><span class="n">chain</span><span>block ${g.height}${g.status === "live" ? ` · ${left > 0 ? left + " left" : "run out"}` : ""}</span></div>`;
+
+  // moves
+  $("moves").innerHTML = g.moves.length
+    ? g.moves.slice().reverse().map((m, i) =>
+        `<div><b>#${g.moves.length - i}</b><span>${m.by === g.host.address ? "🔴" : "🟡"}</span>` +
+        `<span>column ${m.col + 1}</span><span class="a">h${m.height}</span></div>`).join("")
+    : '<div class="hint">no moves yet</div>';
+
+  if (!S.adena) $("cmdBox").innerHTML = cmdFor(g, mySide, canPlay);
+}
+
+// A copy-paste command for whoever has no wallet extension: every action the
+// page offers can be done with gnokey, and this is the exact call.
+function cmdFor(g, mySide, canPlay) {
+  const key = "YOUR_KEY";
+  const base = `gnokey maketx call -pkgpath ${REALM}`;
+  const tail = `-gas-fee 2000000ugnot -gas-wanted 10000000 -broadcast -chainid ${CHAIN_ID} -remote ${RPC} ${key}`;
+  let cmd = "";
+  if (g.status === "open" && (!S.addr || S.addr !== g.host.address)) cmd = `${base} -func Join -args ${g.id} -args "your name" -send ${g.stake}ugnot \\\n  ${tail}`;
+  else if (canPlay) cmd = `${base} -func Drop -args ${g.id} -args 4 \\\n  ${tail}`;
+  else if (g.status === "live" && mySide) cmd = `${base} -func Forfeit -args ${g.id} \\\n  ${tail}`;
+  if (!cmd) return "";
+  return `<div class="hint" style="margin-bottom:6px">No wallet extension here — this does the same move:</div><pre>${esc(cmd)}</pre>`;
+}
+
+// ------------------------------------------------------------------ actions
+function needWallet(what) { toast("Connect a wallet (Adena) to " + what.toLowerCase() + ", or copy the gnokey command below.", true); }
+
+async function connect() {
+  if (!window.adena) { toast("No Adena wallet found in this browser.", true); return; }
+  try {
+    await window.adena.AddEstablish("Tavern Four");
+  } catch (e) { /* already established is fine */ }
+  const acc = await window.adena.GetAccount();
+  if (acc && acc.data && acc.data.address) {
+    S.addr = acc.data.address;
+    $("walletBtn").textContent = short(S.addr);
+    toast("Connected " + short(S.addr));
+    render();
+  } else {
+    toast("Wallet did not return an account.", true);
+  }
+}
+
+async function sendCall(fn, args, send) {
+  if (!window.adena || !S.addr) { needWallet(fn); return false; }
+  try {
+    const res = await window.adena.DoContract({
+      messages: [{
+        type: "/vm.m_call",
+        value: { caller: S.addr, send: send ? send + "ugnot" : "", pkg_path: REALM, func: fn, args: args.map(String) },
+      }],
+      gasFee: "2000000ugnot",
+      gasWanted: "10000000",
+      memo: "tavernfour",
+    });
+    if (res && res.code !== undefined && res.code !== 0) {
+      toast(fn + " failed: " + (res.message || res.code), true);
+      return false;
+    }
+    toast(fn + " sent — waiting for the chain");
+    setTimeout(refresh, 2500);
+    return true;
+  } catch (e) {
+    toast(fn + " failed: " + (e.message || e), true);
+    return false;
+  }
+}
+
+function drop(col) { sendCall("Drop", [S.id, col]); }
+function joinTable() { sendCall("Join", [S.id, "tavern-goer"], S.game.stake); }
+function forfeit() { sendCall("Forfeit", [S.id]); }
+function claim() { sendCall("ClaimTimeout", [S.id]); }
+function cancelTable() { sendCall("Cancel", [S.id]); }
+
+function toggleNew(on) {
+  $("newCard").style.display = on ? "block" : "none";
+  if (on) $("fStake").focus();
+}
+
+async function createTable() {
+  const stake = Math.round(parseFloat($("fStake").value || "0") * GNOT);
+  const clock = parseInt($("fClock").value || "300", 10);
+  const name = ($("fName").value || "tavern-goer").trim();
+  if (!(stake >= 0)) { toast("Stake must be a number", true); return; }
+  const ok = await sendCall("Open", [stake, clock, name], stake);
+  if (ok) { toggleNew(false); setTimeout(refresh, 3000); }
+}
+
+// -------------------------------------------------------------------- wiring
+$("walletBtn").onclick = () => (S.addr ? (S.addr = "", $("walletBtn").textContent = "Connect wallet", render()) : connect());
+$("newBtn").onclick = () => toggleNew($("newCard").style.display === "none");
+$("createBtn").onclick = createTable;
+setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+refresh();
+</script>
+</body>
+</html>
