@@ -133,6 +133,15 @@ gnokey maketx call -pkgpath $REALM -func Join -args 1 -args "tavern-goer" \
 gnokey maketx call -pkgpath $REALM -func Drop -args 1 -args 0 ... YOUR_KEY
 ```
 
+### The browser table
+
+`web/index.html` is one file with no build step. It reads `GameJSON`, `RecentJSON` and
+`Escrow` over a single `vm/qeval_json` query and signs `Drop`, `Join`, `Open`, `Forfeit`,
+`ClaimTimeout` and `Cancel` with the visitor's own [Adena](https://adena.app) wallet; a
+visitor without the extension gets the exact `gnokey` command for the action instead. The
+same file is on the `gh-pages` branch, so enabling Pages for that branch serves it at
+`https://dorithesky.github.io/tavernfour/`. `#<table>` in the URL opens a table directly.
+
 ## 5. Check a game without trusting the page
 
 `scripts/verify.py` reads one game with a single `vm/qeval_json` query, re-implements the rules
