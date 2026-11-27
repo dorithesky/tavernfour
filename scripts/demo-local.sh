@@ -5,9 +5,8 @@
 #
 #   scripts/demo-local.sh
 #
-# Needs `gno`, `gnodev`, `gnokey` and `gnomcp` on PATH (the gno toolchain in
-# /workspace/toolchain/bin has all four). Everything it creates lives in a temp
-# directory that is thrown away when the node stops.
+# Needs `gno`, `gnodev`, `gnokey` and `gnomcp` on PATH. Everything it creates
+# lives in a temp directory that is thrown away when the node stops.
 set -eu
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)

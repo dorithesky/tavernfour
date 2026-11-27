@@ -23,6 +23,11 @@ Live on the Gno.land testnet:
 | the ladder | <https://onyx.testnets.gno.land/r/g1k6cl2huxpps9fxls8tqyxknvl7fgq9hua3f2yt/tavernfour:ladder> |
 | rules, commands, where the money lives | <https://onyx.testnets.gno.land/r/g1k6cl2huxpps9fxls8tqyxknvl7fgq9hua3f2yt/tavernfour:how> |
 
+**Browser table (no install):** <https://dorithesky.github.io/tavernfour/> — one HTML file,
+Adena signing, and `#1` deep-links the settled game above.
+
+**Judge's path, in five minutes:** [JUDGES.md](JUDGES.md) · **threat model:** [SECURITY.md](SECURITY.md)
+
 **Demo (77s, 1280×720):** <https://cdn.jsdelivr.net/gh/dorithesky/tavernfour@main/demo.mp4>
 — the realm's own page, the browser table, a full game replayed from chain data, and
 `scripts/verify.py` recomputing the result. The file is committed at the repository root
@@ -81,7 +86,8 @@ gno-tavern-2/
 ├─ r/tavernfour/                 the table: seats, turns, clock, purse, ladder, pages
 │  ├─ tavernfour.gno             state machine, escrow, ladder, GameJSON/LadderJSON
 │  ├─ render.gno                 gnoweb pages: lobby, game, ladder, how
-│  └─ tavernfour_test.gno        22 lifecycle + adversarial tests on a real test bank
+│  ├─ tavernfour_test.gno        22 lifecycle + adversarial tests on a real test bank
+│  └─ invariants_test.gno        every stored board replays; escrow always equals the purses in play
 ├─ web/index.html                a single-file browser table (reads the same JSON, signs with Adena)
 ├─ demo.mp4                      77s walkthrough (CDN-friendly, 0.6 MB)
 ├─ scripts/
@@ -96,14 +102,14 @@ gno-tavern-2/
    └─ testnet-run.md             the onyx-1 run: every transaction, the result, the verification
 ```
 
-About 1,100 lines of Gno (implementation) and 1,000 lines of tests, plus the browser table.
+About 1,510 lines of Gno (implementation) and 1,230 lines of tests, plus the browser table.
 
 ## 4. Run it
 
 Requirements: the gno toolchain (`gno`, `gnodev`, `gnokey`) and `gnomcp` for deploys.
 
 ```sh
-# lint, 41 tests, and a check that every path in the code matches gnomod.toml
+# lint, 43 tests, and a check that every path in the code matches gnomod.toml
 scripts/test.sh
 
 # the whole story on a throwaway local chain: deploy, open, join, seven moves,
@@ -175,7 +181,7 @@ is the whole interface a checker needs.
 
 ## 6. Tests
 
-`scripts/test.sh` runs `gno lint` and 41 tests (19 in the rules package, 22 in the realm). What
+`scripts/test.sh` runs `gno lint` and 43 tests (19 in the rules package, 24 in the realm). What
 they pin down:
 
 | area | tests |
