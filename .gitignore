@@ -1,0 +1,7 @@
+# the DoraHacks submission sheet carries contact details; keep it out of git
+DORAHACKS_SUBMISSION.md
+# local run output and caches
+tmp/
+*.log
+node_modules/
+__pycache__/
