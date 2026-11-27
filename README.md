@@ -23,6 +23,15 @@ Live on the Gno.land testnet:
 | the ladder | <https://onyx.testnets.gno.land/r/g1k6cl2huxpps9fxls8tqyxknvl7fgq9hua3f2yt/tavernfour:ladder> |
 | rules, commands, where the money lives | <https://onyx.testnets.gno.land/r/g1k6cl2huxpps9fxls8tqyxknvl7fgq9hua3f2yt/tavernfour:how> |
 
+**Demo (77s, 1280×720):** <https://cdn.jsdelivr.net/gh/dorithesky/tavernfour@main/demo.mp4>
+— the realm's own page, the browser table, a full game replayed from chain data, and
+`scripts/verify.py` recomputing the result. The file is committed at the repository root
+(`demo.mp4`, 0.6 MB), so it streams straight from the CDN.
+
+| | |
+|---|---|
+| ![the realm's page](docs/shot-gnoweb.png) | ![the browser table](docs/shot-webui.png) |
+
 ---
 
 ## 1. The game
@@ -74,8 +83,10 @@ gno-tavern-2/
 │  ├─ render.gno                 gnoweb pages: lobby, game, ladder, how
 │  └─ tavernfour_test.gno        22 lifecycle + adversarial tests on a real test bank
 ├─ web/index.html                a single-file browser table (reads the same JSON, signs with Adena)
+├─ demo.mp4                      77s walkthrough (CDN-friendly, 0.6 MB)
 ├─ scripts/
 │  ├─ test.sh                    lint + tests + a check that paths match gnomod.toml
+│  ├─ make-demo.py               builds demo.mp4 from the chain's own game data
 │  ├─ demo-local.sh              the whole story on a throwaway local chain
 │  ├─ deploy.py                  deploy the package, then the realm, with gnomcp
 │  ├─ verify.py                  replay a game from chain state, trusting nothing
